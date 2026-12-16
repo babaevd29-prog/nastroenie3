@@ -1,0 +1,72 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Наш домик</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--c:#ff7aa8;--c2:#ffc2a1}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Nunito,sans-serif;color:#fff3ee;text-align:center;min-height:100vh;padding:calc(20px + env(safe-area-inset-top)) 18px 40px;background:radial-gradient(120% 70% at 50% 0,#6b2a6e,#2a1440 55%,#140a28) fixed;overflow-x:hidden}
+h1,h2{font-family:'Marck Script',cursive;font-weight:400}
+h1{font-size:38px}h2{font-size:28px;margin-bottom:12px}
+#sky i{position:fixed;bottom:-30px;font-style:normal;opacity:0;animation:up linear infinite;pointer-events:none}
+@keyframes up{10%{opacity:.6}to{transform:translateY(-110vh) rotate(200deg);opacity:0}}
+#heart{width:220px;margin:10px auto;display:block;filter:drop-shadow(0 0 35px var(--c));animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{15%{transform:scale(1.07)}30%{transform:scale(1)}45%{transform:scale(1.04)}60%{transform:scale(1)}}
+stop{transition:stop-color .8s}
+#say{min-height:56px;font-size:17px;line-height:1.5;max-width:340px;margin:0 auto 12px}
+.moods{display:flex;justify-content:space-between;max-width:360px;margin:auto}
+.moods button{width:58px;height:58px;border-radius:50%;font-size:30px;transition:.3s}
+button{font:700 15px Nunito,sans-serif;color:inherit;border:1px solid #ffffff30;background:#ffffff14;cursor:pointer}
+.moods .on{background:var(--c);transform:translateY(-8px) scale(1.12);box-shadow:0 8px 24px var(--c)}
+section{max-width:380px;margin:22px auto;padding:20px;border-radius:30px;background:#ffffff0f;border:1px solid #ffffff22;backdrop-filter:blur(12px)}
+textarea{width:100%;height:70px;border:0;border-radius:18px;padding:12px;background:#0003;color:inherit;font:15px Nunito,sans-serif;resize:none}
+.big{width:100%;padding:15px;border-radius:40px;margin-top:10px}
+.main{background:linear-gradient(90deg,#ff5f98,#ffa07a);border:0;box-shadow:0 8px 25px #ff5f9866}
+.row{display:flex;gap:10px}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+#cal div{aspect-ratio:1;border-radius:50%;background:#ffffff12;display:grid;place-items:center;font-size:19px}
+#letter,#why{font:22px/1.4 'Marck Script',cursive;white-space:pre-wrap;overflow-wrap:anywhere}
+#paper{background:linear-gradient(#fff6ef,#ffe1dd);color:#5a1f45}
+.pop{position:fixed;font-size:28px;pointer-events:none;animation:pop 1.3s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="sky"></div>
+<h1>Привет, солнышко</h1>
+<svg id="heart" viewBox="0 0 100 90"><defs><radialGradient id="g" cx="35%" cy="30%" r="75%"><stop offset="0" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c)"/></radialGradient></defs>
+<path fill="url(#g)" d="M50 86C20 66 4 48 4 29 4 14 15 4 28 4c10 0 18 6 22 14C54 10 62 4 72 4c13 0 24 10 24 25 0 19-16 37-46 57z"/><ellipse cx="27" cy="22" rx="11" ry="7" fill="#fff" opacity=".45" transform="rotate(-35 27 22)"/><text id="face" x="50" y="53" font-size="26" text-anchor="middle">💗</text></svg>
+<p id="say">Как ты сегодня? Выбери, что чувствует твоё сердечко</p>
+<div class="moods" id="moods"></div>
+<section><textarea id="note" placeholder="Хочешь что-то рассказать? Я всё передам ему"></textarea>
+<button class="big main" id="send">Поделиться с любимым</button>
+<div class="row"><button class="big" data-a="hug">🤗 Обними меня</button><button class="big" data-a="miss">💭 Скучаю</button></div></section>
+<section id="paper"><h2>Письмо от него</h2><p id="letter">Скоро здесь появится что-то тёплое 💌</p></section>
+<section><h2>Баночка нежности</h2><p id="why">Внутри спрятаны тёплые слова</p><button class="big main" id="jar">Достать записочку</button></section>
+<section><h2>Две недели твоего сердца</h2><div id="cal"></div></section>
+<script>
+const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+const $=id=>document.getElementById(id), pick=a=>a[Math.random()*a.length|0];
+const M={5:['🥰','#ff4f8b','#ffc2a1',['Ты светишься, и мир вместе с тобой ✨','Моё счастье счастливо. Идеальный день 💞']],
+4:['😊','#ff8a7a','#ffe0a3',['Как хорошо! Сохрани это тепло 🌸','Твоя улыбка ему очень идёт ☀️']],
+3:['😌','#b684ff','#ffc4e1',['Бывают тихие дни. Укутайся и выдохни 🤍','Даже в обычный день ты необыкновенная 🌷']],
+2:['🥺','#6f8cff','#d5c2ff',['Не грусти, солнышко ☀️❤️','Иди сюда, мысленно обнимаю крепко-крепко 🫂💗']],
+1:['😭','#4f6ad8','#a9c9ff',['Мне так жаль, что тебе тяжело. Ты не одна ❤️','Можно поплакать. Напиши ему, он рядом 🫂']]};
+const WHY=['Твой смех лучше любой музыки 🎶','С тобой даже молчать уютно 🤍','Ты красивая, особенно когда не стараешься 🌸','Ты заслуживаешь всей нежности мира 💗','Кто-то прямо сейчас думает о тебе 💭','Ты мой самый любимый человек ✨','Попей водички и улыбнись, принцесса 👑'];
+let mood=0;
+for(let i=0;i<18;i++){const e=document.createElement('i');e.textContent=pick(['💗','✨','🌸','·']);e.style.cssText=`left:${Math.random()*100}%;animation-duration:${9+Math.random()*12}s;animation-delay:${Math.random()*9}s;font-size:${10+Math.random()*14}px`;$('sky').append(e)}
+function burst(s){for(let i=0;i<14;i++){const e=document.createElement('span');e.className='pop';e.textContent=s;e.style.cssText=`left:48%;top:35%;--x:${Math.random()*300-150}px;--y:${Math.random()*360-200}px`;document.body.append(e);setTimeout(()=>e.remove(),1300)}}
+for(let n=5;n>0;n--){const b=document.createElement('button');b.textContent=M[n][0];b.onclick=()=>{mood=n;const[f,c,c2,t]=M[n];document.querySelectorAll('.moods button').forEach(x=>x.classList.toggle('on',x===b));document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--c2',c2);$('face').textContent=f;$('say').textContent=pick(t);burst(n<3?'❤️':'✨');tg.HapticFeedback?.impactOccurred('soft')};$('moods').append(b)}
+async function api(data){
+ const r=await fetch('/api',{method:'POST',body:JSON.stringify({init:tg.initData,...data})});
+ if(!r.ok)throw r.status;const d=await r.json();
+ if(d.letter)$('letter').textContent=d.letter;
+ $('cal').textContent='';const t=new Date(d.today);
+ for(let i=13;i>=0;i--){const x=new Date(t-i*864e5),m=d.days[x.toISOString().slice(0,10)],c=document.createElement('div');c.textContent=m?M[m][0]:x.getUTCDate();$('cal').append(c)}
+}
+const fail=e=>tg.showAlert(e===403?'Этот домик только для двоих. Открой его из бота 💗':'Не отправилось, попробуй ещё раз 🥺');
+$('send').onclick=async()=>{if(!mood)return tg.showAlert('Сначала выбери настроение 💗');try{await api({act:'mood',mood,note:$('note').value});$('note').value='';burst('💌');tg.showAlert('Он уже знает, как ты 💗')}catch(e){fail(e)}};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await api({act:b.dataset.a});burst('💗');b.textContent='Отправлено 💗'}catch(e){fail(e)}});
+$('jar').onclick=()=>{$('why').textContent=pick(WHY);burst('🌸')};
+api({}).catch(fail);
+</script></body></html>
