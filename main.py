@@ -12,7 +12,7 @@ TOKEN = os.environ["BOT_TOKEN"]
 URL = (WEBAPP_URL or os.getenv("WEBAPP_URL") or os.getenv("DOMAIN") or "").strip().rstrip("/")
 if not URL:
     raise SystemExit("Нет адреса приложения: включите домен в Bothost или впишите WEBAPP_URL в config.py")
-URL = "https://" + URL.split("://")[-1]
+URL = "https://" + URL.split("://")[-1] + f"/?v={int(time.time())}"
 TZ = timezone(timedelta(hours=int(os.getenv("TZ_OFFSET", "3"))))
 DATA = Path(os.getenv("DATA_DIR", "data")); DATA.mkdir(exist_ok=True)
 DB = DATA / f"db_{HER}.json"  # у каждого HER_ID своя история
@@ -54,7 +54,7 @@ def user_id(init: str):
     return uid if uid in (HIM, HER) else None
 
 async def page(r):
-    return web.FileResponse(Path(__file__).parent / "index.html")
+    return web.FileResponse(Path(__file__).parent / "index.html", headers={"Cache-Control": "no-store"})
 
 async def api(r: web.Request):
     body = await r.json()
@@ -62,6 +62,11 @@ async def api(r: web.Request):
     if not uid:
         return web.json_response({"error": "access"}, status=403)
     act = body.get("act")
+    if uid == HIM and act == "mood" and body.get("mood") in MOODS:
+        note = str(body.get("note", ""))[:500]
+        word = MOODS[body["mood"]].split()[0]
+        label = {5: "отличное", 4: "хорошее", 3: "так себе", 2: "грустное", 1: "очень плохое"}[body["mood"]]
+        await bot.send_message(HER, f"Его настроение сегодня: {word} {label}" + (f"\n\n«{note}»" if note else ""), reply_markup=kb)
     if uid == HER and act == "mood" and body.get("mood") in MOODS:
         note = str(body.get("note", ""))[:500]
         db["days"][today()] = body["mood"]; save()
