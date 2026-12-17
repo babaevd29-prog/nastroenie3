@@ -17,9 +17,12 @@ TZ = timezone(timedelta(hours=int(os.getenv("TZ_OFFSET", "3"))))
 DATA = Path(os.getenv("DATA_DIR", "data")); DATA.mkdir(exist_ok=True)
 DB = DATA / f"db_{HER}.json"  # у каждого HER_ID своя история
 db = json.loads(DB.read_text()) if DB.exists() else {"days": {}, "letter": "", "reminded": ""}
+db.setdefault("wish", [{"t": t, "done": False} for t in ("🎬 Сходить в кино", "🗺 Погулять в новом месте", "🍕 Попробовать что-то вкусное")])
+db.setdefault("answers", {})
 bot, dp = Bot(TOKEN), Dispatcher()
+QUESTIONS = ['Что сегодня вызвало у тебя улыбку?', 'Какая песня сейчас крутится в голове?', 'Как выглядит твой идеальный выходной?', 'Какое самое тёплое воспоминание из детства?', 'Куда бы сейчас улететь, если можно куда угодно?', 'Что тебя в последнее время радует в себе?', 'Какой фильм можно пересматривать бесконечно?', 'Чай или кофе, и с чем?', 'О чём ты мечтаешь, но редко говоришь?', 'Что может сделать твой вечер лучше?', 'Какое блюдо ты готов(а) есть каждый день?', 'Чему тебе хочется научиться?', 'За что ты сегодня благодарен(на)?', 'Какое время года твоё и почему?', 'Что тебя успокаивает, когда тревожно?', 'Какой подарок запомнился тебе больше всего?', 'Если бы у тебя была суперсила, то какая?', 'Что смешное с тобой было недавно?', 'Море или горы?', 'Какая мелочь всегда поднимает тебе настроение?']
 MOODS = {5: "🥰 Счастлива", 4: "😊 Хорошо", 3: "😌 Так себе", 2: "🥺 Грустит", 1: "😭 Очень плохо"}
-kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Открыть наш домик 💗", web_app=WebAppInfo(url=URL))]])
+kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Заглянуть в домик 💗", web_app=WebAppInfo(url=URL))]])
 today = lambda: datetime.now(TZ).strftime("%Y-%m-%d")
 save = lambda: DB.write_text(json.dumps(db, ensure_ascii=False))
 
@@ -66,9 +69,44 @@ async def api(r: web.Request):
         if note: text += f"\n\n«{note}»"
         if body["mood"] <= 2: text += "\n\n❗ Напиши или позвони ей, она ждёт тепла"
         await bot.send_message(HIM, text)
-    elif uid == HER and act in ("hug", "miss"):
-        await bot.send_message(HIM, "🤗 Она просит обнимашки!" if act == "hug" else "💭 Она по тебе скучает")
-    return web.json_response({"days": db["days"], "letter": db["letter"], "today": today(), "her": uid == HER})
+    elif act == "hug":
+        if uid == HER:
+            await bot.send_message(HIM, "🤗 Она просит обнимашки!")
+        else:
+            await bot.send_message(HER, "🤗 Тебя крепко обнимают!", reply_markup=kb)
+    elif act == "miss":
+        if uid == HER:
+            await bot.send_message(HIM, "💭 Она по тебе скучает")
+        else:
+            await bot.send_message(HER, "💭 По тебе скучают", reply_markup=kb)
+    elif act == "answer" and str(body.get("note", "")).strip():
+        ans = db["answers"].setdefault(today(), {})
+        if str(uid) not in ans:
+            ans[str(uid)] = str(body["note"]).strip()[:500]; save()
+            other = HER if uid == HIM else HIM
+            text = "Открой и сравните ответы 💞" if str(other) in ans else "Ответь, и увидишь ответ 👀"
+            try:
+                await bot.send_message(other, "❓ Есть ответ на вопрос дня. " + text, reply_markup=kb)
+            except Exception:
+                pass
+    elif act == "tick" and body.get("i") in range(len(db["wish"])):
+        w = db["wish"][body["i"]]
+        w["done"] = not w["done"]; save()
+    elif act == "wish" and str(body.get("note", "")).strip() and len(db["wish"]) < 100:
+        t = str(body["note"]).strip()[:100]
+        db["wish"].append({"t": t, "done": False}); save()
+        try:
+            await bot.send_message(HER if uid == HIM else HIM, f"✨ Новое в списке «Хочу вместе»: {t}", reply_markup=kb)
+        except Exception:
+            pass
+    elif act == "idea" and str(body.get("note", "")).strip():
+        who, to = ("неё", HIM) if uid == HER else ("него", HER)
+        await bot.send_message(to, f"💡 Идея от {who}:\n\n{str(body['note'])[:500]}")
+    ans = db["answers"].get(today(), {})
+    mine = ans.get(str(uid), "")
+    theirs = ans.get(str(HER if uid == HIM else HIM), "") if mine else ""
+    q = QUESTIONS[datetime.now(TZ).toordinal() % len(QUESTIONS)]
+    return web.json_response({"q": q, "mine": mine, "theirs": theirs, "wish": db["wish"], "days": db["days"], "letter": db["letter"], "today": today(), "her": uid == HER})
 
 async def remind():
     while True:
