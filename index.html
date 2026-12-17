@@ -28,6 +28,10 @@ textarea{width:100%;height:70px;border:0;border-radius:18px;padding:12px;backgro
 #cal div{aspect-ratio:1;border-radius:50%;background:#ffffff12;display:grid;place-items:center;font-size:19px}
 #letter,#why{font:22px/1.4 'Marck Script',cursive;white-space:pre-wrap;overflow-wrap:anywhere}
 #paper{background:linear-gradient(#fff6ef,#ffe1dd);color:#5a1f45}
+#wish label{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 0;overflow-wrap:anywhere}
+#wish input{width:22px;height:22px;flex:none;accent-color:#ff5f98}
+#wish :checked+span{text-decoration:line-through;opacity:.55}
+#new{width:100%;border:0;border-radius:18px;padding:12px;margin-top:8px;background:#0003;color:inherit;font:15px Nunito,sans-serif}
 .pop{position:fixed;font-size:28px;pointer-events:none;animation:pop 1.3s ease-out forwards}
 @keyframes pop{to{transform:translate(var(--x),var(--y)) scale(1.6);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -39,10 +43,13 @@ textarea{width:100%;height:70px;border:0;border-radius:18px;padding:12px;backgro
 <p id="say">Как ты сегодня? Выбери, что чувствует твоё сердечко</p>
 <div class="moods" id="moods"></div>
 <section><textarea id="note" placeholder="Хочешь что-то рассказать? Я всё передам ему"></textarea>
-<button class="big main" id="send">Поделиться с любимым</button>
+<button class="big main" id="send">Поделиться с ним</button>
 <div class="row"><button class="big" data-a="hug">🤗 Обними меня</button><button class="big" data-a="miss">💭 Скучаю</button></div></section>
+<section><h2>Вопрос дня</h2><p id="q"></p><textarea id="ans" maxlength="500" placeholder="Твой ответ"></textarea><p id="res" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px"></p><button class="big main" id="reply">Ответить</button></section>
 <section id="paper"><h2>Письмо от него</h2><p id="letter">Скоро здесь появится что-то тёплое 💌</p></section>
 <section><h2>Баночка нежности</h2><p id="why">Внутри спрятаны тёплые слова</p><button class="big main" id="jar">Достать записочку</button></section>
+<section><h2>Хочу вместе</h2><div id="wish"></div><input id="new" maxlength="100" placeholder="Свой вариант"><button class="big main" id="add">✨ Предложить свой вариант</button></section>
+<section><h2>Есть идея?</h2><textarea id="idea" placeholder="Куда сходить, что посмотреть, что добавить в домик"></textarea><button class="big main" id="sendidea">💡 Предложить идею</button></section>
 <section><h2>Две недели твоего сердца</h2><div id="cal"></div></section>
 <script>
 const tg=window.Telegram.WebApp;tg.ready();tg.expand();
@@ -52,7 +59,7 @@ const M={5:['🥰','#ff4f8b','#ffc2a1',['Ты светишься, и мир вм
 3:['😌','#b684ff','#ffc4e1',['Бывают тихие дни. Укутайся и выдохни 🤍','Даже в обычный день ты необыкновенная 🌷']],
 2:['🥺','#6f8cff','#d5c2ff',['Не грусти, солнышко ☀️❤️','Иди сюда, мысленно обнимаю крепко-крепко 🫂💗']],
 1:['😭','#4f6ad8','#a9c9ff',['Мне так жаль, что тебе тяжело. Ты не одна ❤️','Можно поплакать. Напиши ему, он рядом 🫂']]};
-const WHY=['Твой смех лучше любой музыки 🎶','С тобой даже молчать уютно 🤍','Ты красивая, особенно когда не стараешься 🌸','Ты заслуживаешь всей нежности мира 💗','Кто-то прямо сейчас думает о тебе 💭','Ты мой самый любимый человек ✨','Попей водички и улыбнись, принцесса 👑'];
+const WHY=['Ты умеешь делать обычный день лучше ☀️','С тобой легко быть собой 🤍','Твоя улыбка заразительная 😊','Ты сильнее, чем тебе кажется 💪','У тебя всё получится, даже если не с первого раза 🌱','Мир стал интереснее, потому что в нём есть ты 🌍','Ты заслуживаешь отдыха без чувства вины 🛋','Сегодня разрешаю тебе вкусняшку 🍫','Ты очень добрая, и это заметно 🌷','Твои странности — самые милые 🐣','Плохой день не значит плохая жизнь 🌈','Ты не обязана быть идеальной 🤍','Я горжусь тобой, даже за мелочи 🏅','Обними подушку и представь, что это я 🫂','Твой голос поднимает настроение 🎧','Ты как первый тёплый день весны 🌸','Всё тревожное пройдёт, а ты останешься классной ✨','Выдохни. Ещё раз. Вот так 🌬','Ты умница, честно-честно 👏','Кому-то повезло знать тебя. Мне например 🍀','Пусть сегодня случится что-то приятное 🎁','Тебе идёт быть счастливой 💛','Не забудь поесть, это важно 🥐','Ложись сегодня пораньше, соня 🌙','Ты вдохновляешь, сама того не замечая 💫','Если грустно, просто напиши мне 💬','Ты ценная не за достижения, а просто так 💎','Твои мечты имеют значение 🌠','Держи виртуальное какао с зефирками ☕️','Котики одобряют тебя на сто процентов 🐱','Ты справлялась раньше, справишься и сейчас 🛡','Пусть тревоги уменьшатся, а радости вырастут 🎈','С тобой время летит незаметно ⏳','У тебя прекрасное чувство юмора 😄','Ты можешь не быть сильной каждую минуту 🕊','Сделай глоток воды и расправь плечи 💧','Сегодня ты молодец уже потому, что держишься 🌻','Ты редкий человек 🦄','Пусть тебе приснится что-то волшебное 🪄','Я всегда рад твоим сообщениям 📩','Твой смех лучше любой музыки 🎶','С тобой даже молчать уютно 🤍','Ты красивая, особенно когда не стараешься 🌸','Ты заслуживаешь всей нежности мира 💗','Кто-то прямо сейчас думает о тебе 💭','Ты мой самый любимый человек ✨','Попей водички и улыбнись, принцесса 👑'];
 let mood=0;
 for(let i=0;i<18;i++){const e=document.createElement('i');e.textContent=pick(['💗','✨','🌸','·']);e.style.cssText=`left:${Math.random()*100}%;animation-duration:${9+Math.random()*12}s;animation-delay:${Math.random()*9}s;font-size:${10+Math.random()*14}px`;$('sky').append(e)}
 function burst(s){for(let i=0;i<14;i++){const e=document.createElement('span');e.className='pop';e.textContent=s;e.style.cssText=`left:48%;top:35%;--x:${Math.random()*300-150}px;--y:${Math.random()*360-200}px`;document.body.append(e);setTimeout(()=>e.remove(),1300)}}
@@ -61,6 +68,10 @@ async function api(data){
  const r=await fetch('/api',{method:'POST',body:JSON.stringify({init:tg.initData,...data})});
  if(!r.ok)throw r.status;const d=await r.json();
  if(d.letter)$('letter').textContent=d.letter;
+ $('q').textContent=d.q;$('ans').hidden=$('reply').hidden=!!d.mine;
+ $('res').textContent=d.mine?`Твой ответ: ${d.mine}\n\n${d.theirs?'Ответ с той стороны: '+d.theirs:'Ждём второй ответ 🤍'}`:'Чужой ответ откроется после твоего 👀';
+ $('wish').textContent='';
+ d.wish.forEach((w,i)=>{const l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.checked=w.done;s.textContent=w.t;c.onchange=()=>api({act:'tick',i}).catch(e=>{c.checked=!c.checked;fail(e)});l.append(c,s);$('wish').append(l)});
  $('cal').textContent='';const t=new Date(d.today);
  for(let i=13;i>=0;i--){const x=new Date(t-i*864e5),m=d.days[x.toISOString().slice(0,10)],c=document.createElement('div');c.textContent=m?M[m][0]:x.getUTCDate();$('cal').append(c)}
 }
@@ -68,5 +79,8 @@ const fail=e=>tg.showAlert(e===403?'Этот домик только для дв
 $('send').onclick=async()=>{if(!mood)return tg.showAlert('Сначала выбери настроение 💗');try{await api({act:'mood',mood,note:$('note').value});$('note').value='';burst('💌');tg.showAlert('Он уже знает, как ты 💗')}catch(e){fail(e)}};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await api({act:b.dataset.a});burst('💗');b.textContent='Отправлено 💗'}catch(e){fail(e)}});
 $('jar').onclick=()=>{$('why').textContent=pick(WHY);burst('🌸')};
+$('sendidea').onclick=async()=>{const t=$('idea').value.trim();if(!t)return tg.showAlert('Сначала напиши идею 💡');try{await api({act:'idea',note:t});$('idea').value='';burst('💡');tg.showAlert('Идея отправлена 💗')}catch(e){fail(e)}};
+$('add').onclick=async()=>{const t=$('new').value.trim();if(!t)return tg.showAlert('Сначала напиши свой вариант ✨');try{await api({act:'wish',note:t});$('new').value='';burst('✨')}catch(e){fail(e)}};
+$('reply').onclick=async()=>{const t=$('ans').value.trim();if(!t)return tg.showAlert('Сначала напиши ответ 🤍');try{await api({act:'answer',note:t});$('ans').value='';burst('💞')}catch(e){fail(e)}};
 api({}).catch(fail);
 </script></body></html>
