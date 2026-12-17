@@ -60,13 +60,14 @@ const M={5:['🥰','#ff4f8b','#ffc2a1',['Ты светишься, и мир вм
 2:['🥺','#6f8cff','#d5c2ff',['Не грусти, солнышко ☀️❤️','Иди сюда, мысленно обнимаю крепко-крепко 🫂💗']],
 1:['😭','#4f6ad8','#a9c9ff',['Мне так жаль, что тебе тяжело. Ты не одна ❤️','Можно поплакать. Напиши ему, он рядом 🫂']]};
 const WHY=['Ты умеешь делать обычный день лучше ☀️','С тобой легко быть собой 🤍','Твоя улыбка заразительная 😊','Ты сильнее, чем тебе кажется 💪','У тебя всё получится, даже если не с первого раза 🌱','Мир стал интереснее, потому что в нём есть ты 🌍','Ты заслуживаешь отдыха без чувства вины 🛋','Сегодня разрешаю тебе вкусняшку 🍫','Ты очень добрая, и это заметно 🌷','Твои странности — самые милые 🐣','Плохой день не значит плохая жизнь 🌈','Ты не обязана быть идеальной 🤍','Я горжусь тобой, даже за мелочи 🏅','Обними подушку и представь, что это я 🫂','Твой голос поднимает настроение 🎧','Ты как первый тёплый день весны 🌸','Всё тревожное пройдёт, а ты останешься классной ✨','Выдохни. Ещё раз. Вот так 🌬','Ты умница, честно-честно 👏','Кому-то повезло знать тебя. Мне например 🍀','Пусть сегодня случится что-то приятное 🎁','Тебе идёт быть счастливой 💛','Не забудь поесть, это важно 🥐','Ложись сегодня пораньше, соня 🌙','Ты вдохновляешь, сама того не замечая 💫','Если грустно, просто напиши мне 💬','Ты ценная не за достижения, а просто так 💎','Твои мечты имеют значение 🌠','Держи виртуальное какао с зефирками ☕️','Котики одобряют тебя на сто процентов 🐱','Ты справлялась раньше, справишься и сейчас 🛡','Пусть тревоги уменьшатся, а радости вырастут 🎈','С тобой время летит незаметно ⏳','У тебя прекрасное чувство юмора 😄','Ты можешь не быть сильной каждую минуту 🕊','Сделай глоток воды и расправь плечи 💧','Сегодня ты молодец уже потому, что держишься 🌻','Ты редкий человек 🦄','Пусть тебе приснится что-то волшебное 🪄','Я всегда рад твоим сообщениям 📩','Твой смех лучше любой музыки 🎶','С тобой даже молчать уютно 🤍','Ты красивая, особенно когда не стараешься 🌸','Ты заслуживаешь всей нежности мира 💗','Кто-то прямо сейчас думает о тебе 💭','Ты мой самый любимый человек ✨','Попей водички и улыбнись, принцесса 👑'];
-let mood=0;
+let mood=0,me=true;
 for(let i=0;i<18;i++){const e=document.createElement('i');e.textContent=pick(['💗','✨','🌸','·']);e.style.cssText=`left:${Math.random()*100}%;animation-duration:${9+Math.random()*12}s;animation-delay:${Math.random()*9}s;font-size:${10+Math.random()*14}px`;$('sky').append(e)}
 function burst(s){for(let i=0;i<14;i++){const e=document.createElement('span');e.className='pop';e.textContent=s;e.style.cssText=`left:48%;top:35%;--x:${Math.random()*300-150}px;--y:${Math.random()*360-200}px`;document.body.append(e);setTimeout(()=>e.remove(),1300)}}
 for(let n=5;n>0;n--){const b=document.createElement('button');b.textContent=M[n][0];b.onclick=()=>{mood=n;const[f,c,c2,t]=M[n];document.querySelectorAll('.moods button').forEach(x=>x.classList.toggle('on',x===b));document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--c2',c2);$('face').textContent=f;$('say').textContent=pick(t);burst(n<3?'❤️':'✨');tg.HapticFeedback?.impactOccurred('soft')};$('moods').append(b)}
 async function api(data){
  const r=await fetch('/api',{method:'POST',body:JSON.stringify({init:tg.initData,...data})});
  if(!r.ok)throw r.status;const d=await r.json();
+ $('send').textContent=d.her?'Поделиться с ним':'Поделиться с ней';me=d.her;
  if(d.letter)$('letter').textContent=d.letter;
  $('q').textContent=d.q;$('ans').hidden=$('reply').hidden=!!d.mine;
  $('res').textContent=d.mine?`Твой ответ: ${d.mine}\n\n${d.theirs?'Ответ с той стороны: '+d.theirs:'Ждём второй ответ 🤍'}`:'Чужой ответ откроется после твоего 👀';
@@ -76,7 +77,7 @@ async function api(data){
  for(let i=13;i>=0;i--){const x=new Date(t-i*864e5),m=d.days[x.toISOString().slice(0,10)],c=document.createElement('div');c.textContent=m?M[m][0]:x.getUTCDate();$('cal').append(c)}
 }
 const fail=e=>tg.showAlert(e===403?'Этот домик только для двоих. Открой его из бота 💗':'Не отправилось, попробуй ещё раз 🥺');
-$('send').onclick=async()=>{if(!mood)return tg.showAlert('Сначала выбери настроение 💗');try{await api({act:'mood',mood,note:$('note').value});$('note').value='';burst('💌');tg.showAlert('Он уже знает, как ты 💗')}catch(e){fail(e)}};
+$('send').onclick=async()=>{if(!mood)return tg.showAlert('Сначала выбери настроение 💗');try{await api({act:'mood',mood,note:$('note').value});$('note').value='';burst('💌');tg.showAlert(me?'Он уже знает, как ты 💗':'Она уже знает, как ты 💗')}catch(e){fail(e)}};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await api({act:b.dataset.a});burst('💗');b.textContent='Отправлено 💗'}catch(e){fail(e)}});
 $('jar').onclick=()=>{$('why').textContent=pick(WHY);burst('🌸')};
 $('sendidea').onclick=async()=>{const t=$('idea').value.trim();if(!t)return tg.showAlert('Сначала напиши идею 💡');try{await api({act:'idea',note:t});$('idea').value='';burst('💡');tg.showAlert('Идея отправлена 💗')}catch(e){fail(e)}};
